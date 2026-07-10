@@ -6,9 +6,11 @@
     "authors": [
         "bubner"
     ],
+    "website": "https://github.com/bubner/DistanceDisplayer",
     "description": "Displays the Euclidean distance from a set of coordinates in the world to your player.",
-    "version": "1.0.0",
+    "version": "1.0.1",
+    "side": "Client",
     "dependencies": {
-        "game": "1.21.0"
+        "game": "1.22.0"
     }
 }
