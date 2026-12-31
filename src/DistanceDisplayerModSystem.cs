@@ -1,7 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
 
 namespace DistanceDisplayer;
 
@@ -23,13 +26,12 @@ public class DistanceDisplayerModSystem : ModSystem
 
     public override void StartClientSide(ICoreClientAPI capi)
     {
-        var parsers = capi.ChatCommands.Parsers;
         capi.ChatCommands.Create("dd")
             .WithDescription("Distance Displayer commands")
             .RequiresPlayer()
             .BeginSubCommand("set")
-                .WithDescription("Set Distance Displayer location")
-                .WithArgs(parsers.WorldPosition("target"))
+                .WithDescription("Set Distance Displayer location by world position or waypoint name")
+                .WithArgs(new TargetArgParser("target", capi, () => OwnWaypoints(capi)))
                 .HandleWith(args =>
                 {
                     var coords = (Vec3d)args.Parsers[0].GetValue();
@@ -63,5 +65,15 @@ public class DistanceDisplayerModSystem : ModSystem
 
         _hud = new DistanceDisplayerHud(capi, () => _lastCoordinates);
         capi.Event.LevelFinalize += () => { _hud.Register(); };
+    }
+
+    private static IReadOnlyList<Waypoint> OwnWaypoints(ICoreClientAPI capi)
+    {
+        // The layer also holds waypoints shared by player groups, which /tpwp does not consider
+        return capi.ModLoader.GetModSystem<WorldMapManager>().MapLayers
+            .OfType<WaypointMapLayer>()
+            .SelectMany(layer => layer.ownWaypoints)
+            .Where(w => w.OwningPlayerUid == capi.World.Player.PlayerUID)
+            .ToList();
     }
 }
